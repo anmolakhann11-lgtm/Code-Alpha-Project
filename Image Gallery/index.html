@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Sheet — Image Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14120f;
+    --paper:#eee8dc;
+    --paper-dim:#d9d2c2;
+    --film-red:#c1443c;
+    --amber:#d9a441;
+    --olive:#6b7a5e;
+    --line: rgba(238,232,220,0.14);
+    --line-strong: rgba(238,232,220,0.28);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'JetBrains Mono', monospace;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- Header ---------- */
+  .masthead{
+    padding:56px 6vw 28px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .masthead .roll{
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin-bottom:14px;
+  }
+  .masthead h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-style:italic;
+    font-size:clamp(34px, 6vw, 68px);
+    line-height:1;
+    margin:0 0 12px;
+    letter-spacing:-0.01em;
+  }
+  .masthead p{
+    max-width:480px;
+    font-size:13px;
+    line-height:1.7;
+    color:var(--paper-dim);
+    margin:0;
+  }
+
+  /* sprocket strip */
+  .sprockets{
+    display:flex;
+    gap:9px;
+    position:absolute;
+    top:0; bottom:0; right:0;
+    width:34px;
+    align-items:center;
+    flex-direction:column;
+    justify-content:space-evenly;
+    padding:10px 0;
+    opacity:.5;
+    display:none;
+  }
+  @media(min-width:760px){ .sprockets{ display:flex; } }
+  .sprockets i{
+    width:12px;height:8px;
+    background:var(--ink);
+    border:1px solid var(--line-strong);
+    border-radius:2px;
+    flex-shrink:0;
+  }
+
+  /* ---------- Filters ---------- */
+  .filters{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    padding:22px 6vw;
+    border-bottom:1px solid var(--line);
+  }
+  .filters button{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    background:transparent;
+    color:var(--paper-dim);
+    border:1px solid var(--line-strong);
+    padding:9px 16px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:all .25s ease;
+  }
+  .filters button:hover{
+    border-color:var(--amber);
+    color:var(--paper);
+  }
+  .filters button.active{
+    background:var(--film-red);
+    border-color:var(--film-red);
+    color:var(--paper);
+  }
+  .filters button:focus-visible, .thumb:focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:2px;
+  }
+
+  /* ---------- Grid (contact sheet) ---------- */
+  .sheet{
+    padding:8px 6vw 80px;
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+    gap:2px;
+    background:var(--line);
+  }
+  .frame{
+    position:relative;
+    background:var(--ink);
+    aspect-ratio:1/1;
+    overflow:hidden;
+    cursor:pointer;
+    transition:opacity .35s ease, transform .3s ease;
+  }
+  .frame.hidden{
+    display:none;
+  }
+  .frame img{
+    width:100%; height:100%;
+    object-fit:cover;
+    display:block;
+    filter:grayscale(45%) contrast(1.02) brightness(.92);
+    transform:scale(1.01);
+    transition:filter .5s ease, transform .6s cubic-bezier(.22,.61,.36,1);
+  }
+  .frame:hover img{
+    filter:grayscale(0%) contrast(1.05) brightness(1);
+    transform:scale(1.08);
+  }
+  .frame .tag{
+    position:absolute;
+    top:10px; left:10px;
+    font-size:10px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    background:rgba(20,18,15,0.72);
+    color:var(--amber);
+    padding:4px 9px;
+    border-radius:999px;
+    opacity:0;
+    transform:translateY(-4px);
+    transition:all .3s ease;
+  }
+  .frame:hover .tag{ opacity:1; transform:translateY(0); }
+
+  .frame .no{
+    position:absolute;
+    bottom:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:8px 10px;
+    font-size:10px;
+    letter-spacing:.08em;
+    color:var(--paper);
+    background:linear-gradient(to top, rgba(0,0,0,.75), transparent);
+  }
+  .frame .no span:last-child{ color:var(--film-red); font-weight:700; }
+
+  .empty-msg{
+    grid-column:1/-1;
+    background:var(--ink);
+    padding:60px 20px;
+    text-align:center;
+    color:var(--paper-dim);
+    font-size:13px;
+    letter-spacing:.05em;
+  }
+
+  /* ---------- Lightbox ---------- */
+  .lightbox{
+    position:fixed; inset:0;
+    background:rgba(10,9,7,0.96);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    opacity:0; pointer-events:none;
+    transition:opacity .3s ease;
+  }
+  .lightbox.open{ opacity:1; pointer-events:auto; }
+
+  .lb-inner{
+    width:min(92vw, 1000px);
+    max-height:88vh;
+    display:flex; flex-direction:column;
+    align-items:center;
+    gap:16px;
+  }
+  .lb-frame{
+    position:relative;
+    width:100%;
+    border:1px solid var(--line-strong);
+    background:#000;
+    display:flex; align-items:center; justify-content:center;
+    max-height:70vh;
+    overflow:hidden;
+  }
+  .lb-frame img{
+    max-width:100%;
+    max-height:70vh;
+    display:block;
+    opacity:0;
+    transform:scale(.98);
+    transition:opacity .35s ease, transform .4s ease;
+  }
+  .lb-frame img.show{ opacity:1; transform:scale(1); }
+
+  .lb-caption{
+    display:flex;
+    justify-content:space-between;
+    width:100%;
+    font-size:11px;
+    letter-spacing:.08em;
+    color:var(--paper-dim);
+    text-transform:uppercase;
+  }
+  .lb-caption .idx{ color:var(--amber); }
+
+  .lb-nav{
+    position:absolute;
+    top:0; bottom:0;
+    width:64px;
+    display:flex; align-items:center; justify-content:center;
+    background:transparent;
+    border:none;
+    color:var(--paper);
+    font-size:26px;
+    cursor:pointer;
+    opacity:.55;
+    transition:opacity .2s ease, background .2s ease;
+  }
+  .lb-nav:hover{ opacity:1; background:rgba(255,255,255,.04); }
+  .lb-prev{ left:0; }
+  .lb-next{ right:0; }
+
+  .lb-close{
+    position:absolute;
+    top:22px; right:calc(4vw);
+    background:transparent;
+    border:1px solid var(--line-strong);
+    color:var(--paper);
+    width:38px; height:38px;
+    border-radius:50%;
+    font-size:16px;
+    line-height:1;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .lb-close:hover{ border-color:var(--film-red); color:var(--film-red); }
+
+  footer{
+    padding:24px 6vw 40px;
+    font-size:10px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    opacity:.6;
+  }
+
+  @media(prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="roll">Roll No. 07 — Exp. 2026</div>
+  <h1>Contact Sheet</h1>
+  <p>A working gallery, not a finished print. Sort by roll, click a frame to develop it full‑size.</p>
+  <div class="sprockets" aria-hidden="true"></div>
+</header>
+
+<nav class="filters" id="filters"></nav>
+
+<main class="sheet" id="sheet"></main>
+
+<footer>24 frames · use arrow keys or swipe in the viewer</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+  <div class="lb-inner">
+    <div class="lb-frame">
+      <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous image">&#8249;</button>
+      <img id="lbImg" src="" alt="">
+      <button class="lb-nav lb-next" id="lbNext" aria-label="Next image">&#8250;</button>
+      <button class="lb-close" id="lbClose" aria-label="Close viewer">&times;</button>
+    </div>
+    <div class="lb-caption">
+      <span id="lbCat" class="idx"></span>
+      <span id="lbCount"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATS = ['all','landscape','portrait','urban','still life'];
+
+  const PHOTOS = [
+    {seed:'gal-1',  cat:'landscape'},
+    {seed:'gal-2',  cat:'portrait'},
+    {seed:'gal-3',  cat:'urban'},
+    {seed:'gal-4',  cat:'still life'},
+    {seed:'gal-5',  cat:'landscape'},
+    {seed:'gal-6',  cat:'urban'},
+    {seed:'gal-7',  cat:'portrait'},
+    {seed:'gal-8',  cat:'still life'},
+    {seed:'gal-9',  cat:'landscape'},
+    {seed:'gal-10', cat:'urban'},
+    {seed:'gal-11', cat:'portrait'},
+    {seed:'gal-12', cat:'still life'},
+    {seed:'gal-13', cat:'landscape'},
+    {seed:'gal-14', cat:'urban'},
+    {seed:'gal-15', cat:'portrait'},
+    {seed:'gal-16', cat:'still life'},
+    {seed:'gal-17', cat:'landscape'},
+    {seed:'gal-18', cat:'urban'},
+    {seed:'gal-19', cat:'portrait'},
+    {seed:'gal-20', cat:'still life'},
+    {seed:'gal-21', cat:'landscape'},
+    {seed:'gal-22', cat:'urban'},
+    {seed:'gal-23', cat:'portrait'},
+    {seed:'gal-24', cat:'still life'},
+  ].map((p, i) => ({
+    ...p,
+    frameNo: (i + 1).toString().padStart(2,'0') + 'A',
+    url: `https://picsum.photos/seed/${p.seed}/700/700`
+  }));
+
+  const filtersEl = document.getElementById('filters');
+  const sheetEl = document.getElementById('sheet');
+  let activeCat = 'all';
+
+  CATS.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.textContent = cat;
+    btn.dataset.cat = cat;
+    if(cat === 'all') btn.classList.add('active');
+    btn.addEventListener('click', () => setFilter(cat));
+    filtersEl.appendChild(btn);
+  });
+
+  function setFilter(cat){
+    activeCat = cat;
+    [...filtersEl.children].forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+    render();
+  }
+
+  function render(){
+    sheetEl.innerHTML = '';
+    const visible = PHOTOS.filter(p => activeCat === 'all' || p.cat === activeCat);
+
+    if(visible.length === 0){
+      const msg = document.createElement('div');
+      msg.className = 'empty-msg';
+      msg.textContent = 'No frames on this roll yet.';
+      sheetEl.appendChild(msg);
+      return;
+    }
+
+    visible.forEach(photo => {
+      const div = document.createElement('div');
+      div.className = 'frame';
+      div.tabIndex = 0;
+      div.setAttribute('role','button');
+      div.setAttribute('aria-label', `Open frame ${photo.frameNo}, ${photo.cat}`);
+      div.innerHTML = `
+        <img src="${photo.url}" alt="${photo.cat} photograph, frame ${photo.frameNo}" loading="lazy">
+        <span class="tag">${photo.cat}</span>
+        <span class="no"><span>#${photo.frameNo}</span><span>develop &rarr;</span></span>
+      `;
+      const open = () => openLightbox(visible.indexOf(photo), visible);
+      div.addEventListener('click', open);
+      div.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+      sheetEl.appendChild(div);
+    });
+  }
+
+  /* ---------- Lightbox logic ---------- */
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbCat = document.getElementById('lbCat');
+  const lbCount = document.getElementById('lbCount');
+  let currentSet = [];
+  let currentIndex = 0;
+
+  function openLightbox(index, set){
+    currentSet = set;
+    currentIndex = index;
+    showFrame();
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function showFrame(){
+    const photo = currentSet[currentIndex];
+    lbImg.classList.remove('show');
+    const next = new Image();
+    next.onload = () => {
+      lbImg.src = photo.url.replace('700/700','1200/1200');
+      lbImg.alt = `${photo.cat} photograph, frame ${photo.frameNo}`;
+      requestAnimationFrame(() => lbImg.classList.add('show'));
+    };
+    next.src = photo.url.replace('700/700','1200/1200');
+    lbCat.textContent = `${photo.cat} · #${photo.frameNo}`;
+    lbCount.textContent = `${currentIndex + 1} / ${currentSet.length}`;
+  }
+
+  function closeLightbox(){
+    lightbox.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function prevFrame(){ currentIndex = (currentIndex - 1 + currentSet.length) % currentSet.length; showFrame(); }
+  function nextFrame(){ currentIndex = (currentIndex + 1) % currentSet.length; showFrame(); }
+
+  document.getElementById('lbClose').addEventListener('click', closeLightbox);
+  document.getElementById('lbPrev').addEventListener('click', prevFrame);
+  document.getElementById('lbNext').addEventListener('click', nextFrame);
+  lightbox.addEventListener('click', e => { if(e.target === lightbox) closeLightbox(); });
+
+  document.addEventListener('keydown', e => {
+    if(!lightbox.classList.contains('open')) return;
+    if(e.key === 'Escape') closeLightbox();
+    if(e.key === 'ArrowLeft') prevFrame();
+    if(e.key === 'ArrowRight') nextFrame();
+  });
+
+  /* swipe support */
+  let touchStartX = 0;
+  lightbox.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+  lightbox.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if(dx > 50) prevFrame();
+    if(dx < -50) nextFrame();
+  });
+
+  /* sprocket decoration */
+  const sprocketWrap = document.querySelector('.sprockets');
+  for(let i=0;i<10;i++){ const el = document.createElement('i'); sprocketWrap.appendChild(el); }
+
+  render();
+</script>
+</body>
+</html>
