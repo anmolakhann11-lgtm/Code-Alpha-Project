@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --shell-1: #4B4E43;
+    --shell-2: #3D3F36;
+    --shell-edge: #2A2C25;
+    --plate: #E9E4D6;
+    --plate-ink: #2A2C25;
+    --screen-bg: #1B2119;
+    --screen-well: #10140D;
+    --lcd: #9FE8A0;
+    --lcd-dim: rgba(159,232,160,0.28);
+    --key-num: #EDEAE0;
+    --key-num-ink: #2A2925;
+    --key-fn: #A6947A;
+    --key-fn-ink: #2A2925;
+    --key-op: #C98A2B;
+    --key-op-ink: #2A2115;
+    --key-eq: #2F6B5E;
+    --key-eq-ink: #EFF6F1;
+    --radius: 18px;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    height: 100%;
+    margin: 0;
+    background: radial-gradient(circle at 30% 15%, #6b6e5f 0%, #34362d 55%, #24251f 100%);
+    font-family: 'Sora', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .calculator{
+    width: 340px;
+    max-width: 100%;
+    background: linear-gradient(160deg, var(--shell-1), var(--shell-2));
+    border-radius: 26px;
+    padding: 18px 18px 22px;
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,0.55),
+      0 2px 0 rgba(255,255,255,0.06) inset,
+      0 -2px 10px rgba(0,0,0,0.35) inset;
+    border: 1px solid var(--shell-edge);
+    position: relative;
+  }
+
+  .top-strip{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px 14px;
+  }
+
+  .solar-panel{
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+    width: 96px;
+    height: 20px;
+  }
+  .solar-panel span{
+    background: linear-gradient(135deg, #1c2a3a, #0d1620);
+    border-radius: 1px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset;
+  }
+
+  .brand-plate{
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--plate);
+    opacity: 0.75;
+    text-transform: uppercase;
+  }
+
+  .screen{
+    background: var(--screen-bg);
+    border-radius: 12px;
+    padding: 16px 16px 12px;
+    margin-bottom: 16px;
+    box-shadow:
+      0 6px 14px rgba(0,0,0,0.4) inset,
+      0 1px 0 rgba(255,255,255,0.05);
+    border: 1px solid #0c0f08;
+  }
+
+  .screen-well{
+    background: var(--screen-well);
+    border-radius: 6px;
+    padding: 10px 12px;
+    min-height: 78px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6) inset;
+  }
+
+  .expression{
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--lcd-dim);
+    text-align: right;
+    min-height: 16px;
+    letter-spacing: 0.05em;
+    word-break: break-all;
+  }
+
+  .result{
+    font-family: 'Space Mono', monospace;
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--lcd);
+    text-align: right;
+    letter-spacing: 0.03em;
+    text-shadow: 0 0 10px rgba(159,232,160,0.45);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .keys{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button{
+    border: none;
+    border-radius: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 16px 0;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+    box-shadow:
+      0 3px 0 rgba(0,0,0,0.35),
+      0 5px 8px rgba(0,0,0,0.28);
+  }
+  button:active{
+    transform: translateY(3px);
+    box-shadow: 0 0 0 rgba(0,0,0,0.35);
+  }
+  button:focus-visible{
+    outline: 3px solid #E9E4D6;
+    outline-offset: 2px;
+  }
+
+  .key-num{ background: var(--key-num); color: var(--key-num-ink); }
+  .key-fn{ background: var(--key-fn); color: var(--key-fn-ink); font-size: 15px; }
+  .key-op{ background: var(--key-op); color: var(--key-op-ink); font-size: 20px; }
+  .key-eq{ background: var(--key-eq); color: var(--key-eq-ink); font-size: 20px; }
+
+  .span-2{ grid-column: span 2; }
+
+  .key-pressed{
+    filter: brightness(1.18);
+    transform: translateY(3px);
+    box-shadow: 0 0 0 rgba(0,0,0,0.35);
+  }
+
+  @media (max-width: 380px){
+    .calculator{ width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="top-strip">
+    <div class="solar-panel" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="brand-plate">Model CX-04</div>
+  </div>
+
+  <div class="screen">
+    <div class="screen-well">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+  </div>
+
+  <div class="keys">
+    <button class="key-fn" data-action="clear">C</button>
+    <button class="key-fn" data-action="backspace">⌫</button>
+    <button class="key-fn" data-action="percent">%</button>
+    <button class="key-op" data-op="÷">÷</button>
+
+    <button class="key-num" data-num="7">7</button>
+    <button class="key-num" data-num="8">8</button>
+    <button class="key-num" data-num="9">9</button>
+    <button class="key-op" data-op="×">×</button>
+
+    <button class="key-num" data-num="4">4</button>
+    <button class="key-num" data-num="5">5</button>
+    <button class="key-num" data-num="6">6</button>
+    <button class="key-op" data-op="−">−</button>
+
+    <button class="key-num" data-num="1">1</button>
+    <button class="key-num" data-num="2">2</button>
+    <button class="key-num" data-num="3">3</button>
+    <button class="key-op" data-op="+">+</button>
+
+    <button class="key-num span-2" data-num="0">0</button>
+    <button class="key-num" data-num=".">.</button>
+    <button class="key-eq" data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+  const expressionEl = document.getElementById('expression');
+  const resultEl = document.getElementById('result');
+
+  let current = "0";      // number currently being typed
+  let previous = null;    // stored previous value
+  let operator = null;    // pending operator
+  let justEvaluated = false;
+
+  const opSymbolToMath = { "÷": "/", "×": "*", "−": "-", "+": "+" };
+
+  function formatNumber(numStr){
+    if (numStr === "Error") return numStr;
+    if (numStr.includes(".")) {
+      const [intPart, decPart] = numStr.split(".");
+      return Number(intPart).toLocaleString('en-US') + "." + decPart;
+    }
+    return Number(numStr).toLocaleString('en-US');
+  }
+
+  function updateScreen(){
+    resultEl.textContent = formatNumber(current);
+    if (operator && previous !== null){
+      expressionEl.textContent = `${formatNumber(previous)} ${operator}`;
+    } else {
+      expressionEl.textContent = "";
+    }
+  }
+
+  function inputDigit(d){
+    if (justEvaluated){
+      current = "0";
+      previous = null;
+      operator = null;
+      justEvaluated = false;
+    }
+    if (current.length >= 14) return;
+    if (d === "." ){
+      if (current.includes(".")) return;
+      current = current + ".";
+    } else {
+      current = (current === "0") ? d : current + d;
+    }
+    updateScreen();
+  }
+
+  function chooseOperator(op){
+    if (current === "Error") return;
+    if (operator && !justEvaluated){
+      evaluate();
+    }
+    previous = current;
+    operator = op;
+    current = "0";
+    justEvaluated = false;
+    updateScreen();
+  }
+
+  function evaluate(){
+    if (operator === null || previous === null) return;
+    const a = parseFloat(previous);
+    const b = parseFloat(current);
+    let res;
+    switch(operator){
+      case "+": res = a + b; break;
+      case "−": res = a - b; break;
+      case "×": res = a * b; break;
+      case "÷": res = b === 0 ? NaN : a / b; break;
+      default: return;
+    }
+    if (!isFinite(res)){
+      current = "Error";
+      previous = null;
+      operator = null;
+      justEvaluated = true;
+      updateScreen();
+      return;
+    }
+    res = Math.round((res + Number.EPSILON) * 1e10) / 1e10;
+    current = String(res);
+    previous = null;
+    operator = null;
+    justEvaluated = true;
+    updateScreen();
+  }
+
+  function clearAll(){
+    current = "0";
+    previous = null;
+    operator = null;
+    justEvaluated = false;
+    updateScreen();
+  }
+
+  function backspace(){
+    if (justEvaluated) { clearAll(); return; }
+    if (current.length <= 1 || (current.length === 2 && current.startsWith("-"))){
+      current = "0";
+    } else {
+      current = current.slice(0, -1);
+    }
+    updateScreen();
+  }
+
+  function percent(){
+    if (current === "Error") return;
+    current = String(parseFloat(current) / 100);
+    updateScreen();
+  }
+
+  function flashKey(el){
+    el.classList.add('key-pressed');
+    setTimeout(() => el.classList.remove('key-pressed'), 90);
+  }
+
+  document.querySelectorAll('[data-num]').forEach(btn => {
+    btn.addEventListener('click', () => { inputDigit(btn.dataset.num); flashKey(btn); });
+  });
+
+  document.querySelectorAll('[data-op]').forEach(btn => {
+    btn.addEventListener('click', () => { chooseOperator(btn.dataset.op); flashKey(btn); });
+  });
+
+  document.querySelector('[data-action="clear"]').addEventListener('click', function(){ clearAll(); flashKey(this); });
+  document.querySelector('[data-action="backspace"]').addEventListener('click', function(){ backspace(); flashKey(this); });
+  document.querySelector('[data-action="percent"]').addEventListener('click', function(){ percent(); flashKey(this); });
+  document.querySelector('[data-action="equals"]').addEventListener('click', function(){ evaluate(); flashKey(this); });
+
+  window.addEventListener('keydown', (e) => {
+    const key = e.key;
+    if (key >= "0" && key <= "9"){
+      inputDigit(key);
+      flashKey(document.querySelector(`[data-num="${key}"]`));
+    } else if (key === "."){
+      inputDigit(".");
+      flashKey(document.querySelector('[data-num="."]'));
+    } else if (key === "+" || key === "-" || key === "*" || key === "/"){
+      const map = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+      const op = map[key];
+      chooseOperator(op);
+      flashKey(document.querySelector(`[data-op="${op}"]`));
+    } else if (key === "Enter" || key === "="){
+      e.preventDefault();
+      evaluate();
+      flashKey(document.querySelector('[data-action="equals"]'));
+    } else if (key === "Backspace"){
+      backspace();
+      flashKey(document.querySelector('[data-action="backspace"]'));
+    } else if (key === "Escape"){
+      clearAll();
+      flashKey(document.querySelector('[data-action="clear"]'));
+    } else if (key === "%"){
+      percent();
+      flashKey(document.querySelector('[data-action="percent"]'));
+    }
+  });
+
+  updateScreen();
+</script>
+
+</body>
+</html>
